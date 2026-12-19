@@ -412,7 +412,7 @@ function viewBracket(){
       <div class="qitem"><span class="mesa ${x.table?'':'wait'}">${x.table?`Mesa ${x.table}`:'Na fila'}</span>
       <div><div class="round">Jogo ${x.no} · ${x.rname}</div><b>Dupla ${x.a}</b> <span class="muted">(${esc(tPlayers(x.a))})</span> × <b>Dupla ${x.b}</b> <span class="muted">(${esc(tPlayers(x.b))})</span></div>
       <button class="btn small edit" data-act="open" data-k="${x.k}">Lançar resultado</button></div>`).join('')}</div>
-      <p class="muted" style="margin:10px 0 0;font-size:.85rem">Partidas até ${S.target} pontos. Toque num jogo da chave ou em “Lançar resultado” para registrar o placar.</p></section>`;
+      <p class="muted" style="margin:10px 0 0;font-size:.85rem">Partidas até ${S.target} pontos.<span class="edit"> Toque num jogo da chave ou em “Lançar resultado” para registrar o placar.</span></p></section>`;
   }
   html += `<div class="bracket">${B.rounds.map((rd,i)=>`<div class="rcol"><h3>${roundName(rd.length,i)}</h3><div class="col">${rd.map(matchCard).join('')}</div></div>`).join('')}</div>`;
   if(B.third) html += `<div class="third"><h3>Disputa de 3º lugar</h3>${matchCard(B.third)}</div>`;
