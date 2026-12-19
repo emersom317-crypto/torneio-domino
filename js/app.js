@@ -1,5 +1,5 @@
-import { BYE, norm, roundName, loserOf, computeBracket } from './engine.js?v=4';
-import { makeStore } from './store.js?v=4';
+import { BYE, norm, roundName, loserOf, computeBracket } from './engine.js?v=6';
+import { makeStore } from './store.js?v=6';
 
 /* ================= utilidades ================= */
 const POINTS = [5, 10, 15, 20, 25, 30, 40, 50];
@@ -18,9 +18,11 @@ function toast(msg) { const t = document.createElement('div'); t.className = 'to
 const store = makeStore(window.SUPABASE_CONFIG);
 let route = { view: 'home' };
 let roomCode = null, R = null, loading = false, missing = false, watch = null, admin = false;
+let mine = null; // torneios da conta logada
 let connected = true, busy = false, skip = false;
 let celebrated = null;
 store.onConnection(c => { connected = c; renderBar(); });
+store.onAuth(() => { mine = null; loadMine(); watch?.refresh(true); render(); });
 
 const myToken = () => LS.get('dom-admin', {})[roomCode] || null;
 const isAdmin = () => !!(R && admin);
@@ -41,7 +43,7 @@ function parseRoute() {
   const parts = path.split('/').filter(Boolean);
   const params = new URLSearchParams(q || '');
   if (parts[0] === 'sala' && /^[a-z0-9]{6}$/i.test(parts[1] || '')) return { code: parts[1].toUpperCase(), view: parts[2] || '', arg: parts[3], adm: params.get('adm') };
-  return { view: 'home' };
+  return { view: parts[0] === 'entrar' ? 'entrar' : 'home' };
 }
 const go = path => { location.hash = '#/' + path; };
 function onRoute() {
@@ -63,6 +65,7 @@ function onRoute() {
       });
     }
   }
+  if (!roomCode) { if (route.view === 'entrar' && store.user()) return go(''); loadMine(); }
   window.scrollTo({ top: 0 });
   render();
 }
@@ -94,7 +97,7 @@ function render() {
   renderTvCode();
 }
 function currentView() {
-  if (!roomCode) return 'home';
+  if (!roomCode) return route.view;
   const v = route.view;
   if (v) return v;
   if (R && isAdmin() && R.stage !== 'bracket') return 'organizar';
@@ -116,7 +119,7 @@ function renderBar() {
   tabs.innerHTML = T.map(([k, l]) => `<a class="tab ${v === k || (v === 'mesa' && k === 'mesas') ? 'on' : ''}" href="#/sala/${roomCode}/${k}">${l}</a>`).join('');
 }
 function viewMain() {
-  if (!roomCode) return viewHome();
+  if (!roomCode) return route.view === 'entrar' ? viewLogin() : viewHome();
   if (loading) return `<div class="panel">Conectando à sala ${esc(roomCode)}…</div>`;
   if (missing) return `<div class="panel"><h2>Sala ${esc(roomCode)} não encontrada</h2><p class="muted">Confira o código com o organizador.</p><a class="btn" href="#/">← Voltar</a></div>`;
   const v = currentView();
@@ -129,7 +132,8 @@ function viewMain() {
 
 /* ---------- início ---------- */
 function viewHome() {
-  const recent = LS.get('dom-recent', []), adm = LS.get('dom-admin', {});
+  const adm = LS.get('dom-admin', {}), own = new Set((mine || []).map(r => r.code));
+  const recent = LS.get('dom-recent', []).filter(r => !own.has(r.code));
   return `
   <section class="panel hero">
     <img src="assets/cartaz-600.webp" alt="Cartaz da Confraternização do Setor de Licitações e Contratos">
@@ -142,13 +146,36 @@ function viewHome() {
       <p>Digite o código que o organizador passou.</p>
       <form id="joinForm" style="display:flex;gap:8px"><input id="joinCode" class="codein" maxlength="6" placeholder="ABC123" autocomplete="off" data-keep><button class="btn primary">Entrar</button></form>
     </section>
-    <section class="panel">
+    ${store.user() ? `<section class="panel">
       <h2>Criar um torneio</h2>
-      <p>Você vira o organizador da sala neste aparelho.</p>
+      <p>${store.mode === 'local' ? 'Você vira o organizador da sala neste aparelho.' : `Você entrou como <b>${esc(store.user())}</b>. <button class="linkbtn" data-act="logout">Sair da conta</button>`}</p>
       <form id="createForm" style="display:flex;gap:8px"><input id="newName" placeholder="Torneio de Dominó" autocomplete="off" data-keep><button class="btn">Criar sala</button></form>
-    </section>
+    </section>` : `<section class="panel">
+      <h2>Área do organizador</h2>
+      <p>Só o organizador cria torneios. Para jogar ou acompanhar, basta o código da sala.</p>
+      <a class="btn" href="#/entrar" style="align-self:flex-start;text-decoration:none">Entrar como organizador</a>
+    </section>`}
   </div>
+  ${mine?.length ? `<section class="panel"><h2>Meus torneios</h2><ul class="recent">${mine.map(r => `<li><a href="#/sala/${esc(r.code)}">${esc(r.name)}<span>${esc(r.code)}</span></a></li>`).join('')}</ul></section>` : ''}
   ${recent.length ? `<section class="panel"><h2>Salas recentes</h2><ul class="recent">${recent.map(r => `<li><a href="#/sala/${esc(r.code)}">${esc(r.name)}${adm[r.code] ? '<em>organizador</em>' : ''}<span>${esc(r.code)}</span></a></li>`).join('')}</ul></section>` : ''}`;
+}
+function viewLogin() {
+  return `<section class="panel login">
+    <img src="assets/selo-confra-360.webp" alt="">
+    <h2>Entrar como organizador</h2>
+    <p class="muted">Participantes não precisam de login: basta o código da sala.</p>
+    <form id="loginForm">
+      <label>E-mail<input id="lgEmail" type="email" autocomplete="username" required data-keep></label>
+      <label>Senha<input id="lgPass" type="password" autocomplete="current-password" required data-keep></label>
+      <p class="status warn" id="lgErr" role="alert" hidden></p>
+      <button class="btn primary">Entrar</button>
+    </form>
+    <a class="btn ghost" href="#/" style="text-decoration:none">← Voltar</a>
+  </section>`;
+}
+async function loadMine() {
+  if (store.mode === 'local' || !store.user()) return;
+  try { mine = await store.mine(); if (!roomCode) render(); } catch { /* a lista é só um atalho */ }
 }
 async function createRoom(name) {
   const { code, token } = await store.create(name);
@@ -455,12 +482,12 @@ function qrSvg(text, cell = 4) {
 }
 function share() {
   const url = roomUrl();
-  const admUrl = isAdmin() ? `${url}?adm=${myToken()}` : '';
+  const admUrl = isAdmin() && myToken() ? `${url}?adm=${myToken()}` : '';
   $('#dlgBody').innerHTML = `<h3>Convidar participantes</h3>
     <p class="muted">Mande o link no grupo ou mostre o QR code. Quem entrar acompanha tudo ao vivo e pode marcar pontos nas mesas.</p>
     <div class="sharebox"><div class="qr">${qrSvg(url)}</div><div><div class="muted" style="font-size:.8rem;font-weight:700">CÓDIGO DA SALA</div><div class="bigcode">${roomCode}</div></div></div>
     <label>Link da sala<input id="shareUrl" readonly value="${esc(url)}"></label>
-    ${admUrl ? `<label>Link de organizador (só para outro aparelho seu — não mande no grupo)<input id="admUrl" readonly value="${esc(admUrl)}"></label>` : ''}
+    ${admUrl ? `<label>Link de organizador (dá controle total a quem abrir — não mande no grupo)<input id="admUrl" readonly value="${esc(admUrl)}"></label>` : ''}
     <div class="dlf"><span></span><div><button class="btn" id="cnl">Fechar</button><button class="btn primary" id="cp">Copiar link da sala</button></div></div>`;
   $('#cnl').onclick = () => $('#dlg').close();
   $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(url); } catch { $('#shareUrl').select(); document.execCommand('copy'); } toast('Link copiado!'); };
@@ -524,6 +551,7 @@ document.addEventListener('click', async e => {
     case 'export': exportJson(); break;
     case 'import': $('#fileIn').click(); break;
     case 'leave': go(''); break;
+    case 'logout': LS.set('dom-admin', {}); store.logout(); toast('Você saiu da conta.'); break;
   }
 });
 document.addEventListener('keydown', e => {
@@ -536,6 +564,11 @@ document.addEventListener('submit', async e => {
   const id = e.target.id;
   if (id === 'addForm') { const i = $('#pname'); const v = i.value; i.value = ''; await addPlayers([v]); $('#pname')?.focus(); }
   if (id === 'joinForm') { const c = $('#joinCode').value.trim().toUpperCase(); if (/^[A-Z0-9]{6}$/.test(c)) go(`sala/${c}`); else toast('O código tem 6 letras e números.'); }
+  if (id === 'loginForm') {
+    const btn = e.target.querySelector('button'), err = $('#lgErr'); btn.disabled = true; err.hidden = true;
+    try { await store.login($('#lgEmail').value.trim(), $('#lgPass').value); go(''); }
+    catch (x) { btn.disabled = false; err.textContent = x.message; err.hidden = false; }
+  }
   if (id === 'createForm') { const btn = e.target.querySelector('button'); btn.disabled = true; try { await createRoom($('#newName').value.trim()); } catch (err) { btn.disabled = false; alert('Não foi possível criar a sala: ' + err.message); } }
 });
 document.addEventListener('change', async e => {

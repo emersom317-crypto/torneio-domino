@@ -1,6 +1,6 @@
 // Onde as salas ficam guardadas. Duas versões com as mesmas operações:
 // Supabase (tempo real entre aparelhos) e local (demonstração, só neste navegador).
-import { norm, settle, computeBracket } from './engine.js?v=4';
+import { norm, settle, computeBracket } from './engine.js?v=6';
 
 const LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm';
 const FAST = 4000, SLOW = 15000; // consulta de reserva: sem / com aviso em tempo real
@@ -10,22 +10,61 @@ export function makeStore(cfg) { return cfg && cfg.url && cfg.key ? supabaseStor
 function supabaseStore({ url, key }) {
   url = url.replace(/\/+$/, '');
   let onConn = () => {}, client = null;
-  async function rpc(fn, args) {
+  async function post(path, args, token) {
     let res;
     try {
-      res = await fetch(`${url}/rest/v1/rpc/${fn}`, {
-        method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json' }, body: JSON.stringify(args), signal: AbortSignal.timeout(12000),
+      res = await fetch(url + path, {
+        method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) },
+        body: JSON.stringify(args), signal: AbortSignal.timeout(12000),
       });
     } catch { onConn(false); throw new Error('Sem conexão. Confira se foi salvo e tente de novo.'); }
     onConn(true);
-    const body = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(body?.message || `Erro do servidor (${res.status})`);
-    return body;
+    return { status: res.status, ok: res.ok, body: await res.json().catch(() => null) };
+  }
+  const oops = r => new Error(r.body?.message || r.body?.msg || `Erro do servidor (${r.status})`);
+
+  // ----- login do organizador (a sessão fica neste aparelho; participantes não têm conta) -----
+  const SK = 'dom-sessao';
+  let onAuth = () => {}, renewing = null;
+  const session = () => { try { return JSON.parse(localStorage.getItem(SK)); } catch { return null; } };
+  function setSession(b) {
+    if (b) localStorage.setItem(SK, JSON.stringify({ access: b.access_token, refresh: b.refresh_token, exp: Date.now() + b.expires_in * 1000, email: b.user?.email }));
+    else localStorage.removeItem(SK);
+  }
+  async function accessToken() {
+    const s = session();
+    if (!s || s.exp - Date.now() > 60000) return s?.access;
+    renewing ||= post('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh }).then(r => {
+      if (r.ok) setSession(r.body);
+      else if (r.status < 429) { setSession(null); onAuth(); }
+      else throw oops(r);
+    }).finally(() => { renewing = null; });
+    await renewing;
+    return session()?.access;
+  }
+  async function rpc(fn, args) {
+    const token = await accessToken();
+    const r = await post(`/rest/v1/rpc/${fn}`, args, token);
+    if (r.status === 401 && token) { setSession(null); onAuth(); throw new Error('Sua sessão expirou. Entre de novo.'); }
+    if (!r.ok) throw oops(r);
+    return r.body;
   }
   const realtime = () => client ||= import(LIB).then(m => m.createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } }));
   return {
     mode: 'supabase',
     onConnection(cb) { onConn = cb; },
+    user: () => session()?.email || null,
+    onAuth(cb) { onAuth = cb; },
+    async login(email, password) {
+      const r = await post('/auth/v1/token?grant_type=password', { email, password });
+      if (!r.ok) throw r.status === 400 ? new Error('E-mail ou senha incorretos.') : r.status === 429 ? new Error('Muitas tentativas. Espere um pouco e tente de novo.') : oops(r);
+      setSession(r.body); onAuth();
+    },
+    logout() {
+      const s = session(); setSession(null); onAuth();
+      if (s) post('/auth/v1/logout?scope=local', {}, s.access).catch(() => {});
+    },
+    mine: () => rpc('domino_mine', {}),
     create: name => rpc('domino_create', { p_name: name }),
     patch: (code, token, p) => rpc('domino_patch', { p_code: code, p_token: token, p_patch: p }),
     point: (code, k, s, v, id) => rpc('domino_point', { p_code: code, p_match: k, p_side: s, p_points: v, p_id: id }),
@@ -90,7 +129,7 @@ function localStore() {
   };
   return {
     mode: 'local',
-    onConnection() {},
+    onConnection() {}, onAuth() {}, user: () => 'demonstração',
     async create(name) {
       const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
       const code = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => A[b % A.length]).join('');

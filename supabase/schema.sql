@@ -3,7 +3,8 @@
 --
 -- A tabela fica num schema privado: o site só chega nela pelas funções domino_* do fim do arquivo.
 -- Quem tem o código da sala: lê, marca/desfaz pontos e encerra partida que atingiu a pontuação.
--- Quem tem a chave de organizador: altera participantes, sorteios e resultados.
+-- Quem tem a chave de organizador, ou o login de quem criou: altera participantes, sorteios e resultados.
+-- Criar torneio exige login de uma conta liberada em domino.organizers (veja organizador.sql).
 
 create schema if not exists domino;
 revoke all on schema domino from public, anon, authenticated;
@@ -18,6 +19,12 @@ create table if not exists domino.rooms (
 );
 alter table domino.rooms enable row level security;
 revoke all on domino.rooms from public, anon, authenticated;
+
+-- contas que podem criar torneios, e o dono de cada sala
+create table if not exists domino.organizers (user_id uuid primary key references auth.users(id) on delete cascade);
+alter table domino.organizers enable row level security;
+revoke all on domino.organizers from public, anon, authenticated;
+alter table domino.rooms add column if not exists owner uuid references auth.users(id) on delete set null;
 
 create or replace function domino.hash(p text) returns text
 language sql immutable set search_path = '' as $$
@@ -134,6 +141,11 @@ language sql immutable set search_path = '' as $$
   from pg_catalog.jsonb_each(coalesce(d->'live'->k->'pts', '{}'::jsonb)) e where e.value->>'s' = s
 $$;
 
+create or replace function domino.is_admin(r domino.rooms, p_token text) returns boolean
+language sql stable set search_path = '' as $$
+  select coalesce(r.token_hash = domino.hash(p_token), false) and p_token is not null or coalesce(r.owner = auth.uid(), false)
+$$;
+
 create or replace function domino.load(p_code text) returns jsonb
 language plpgsql set search_path = '' as $$
 declare d jsonb;
@@ -166,10 +178,13 @@ declare
   tok text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
   c text; b bytea; i int; n int;
 begin
+  if not exists (select 1 from domino.organizers where user_id = auth.uid()) then
+    raise exception 'Esta conta não tem permissão para criar torneios';
+  end if;
   for n in 1..20 loop
     b := uuid_send(gen_random_uuid()); c := '';
     for i in 0..5 loop c := c || substr(alpha, get_byte(b, i) % 31 + 1, 1); end loop;
-    insert into domino.rooms (code, token_hash, data) values (c, domino.hash(tok), jsonb_build_object(
+    insert into domino.rooms (code, token_hash, owner, data) values (c, domino.hash(tok), auth.uid(), jsonb_build_object(
       'meta', jsonb_build_object('name', coalesce(nullif(left(trim(p_name), 80), ''), 'Torneio de Dominó'), 'target', 100, 'tables', 4, 'third', true),
       'stage', 'setup', 'players', '[]'::jsonb, 'teams', '[]'::jsonb, 'slots', '[]'::jsonb,
       'results', '{}'::jsonb, 'live', '{}'::jsonb, 'assign', '{}'::jsonb)) on conflict do nothing;
@@ -178,10 +193,17 @@ begin
   raise exception 'Não foi possível gerar o código';
 end $$;
 
+-- torneios da conta que está logada
+create or replace function public.domino_mine() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('code', t.code, 'name', t.data->'meta'->>'name') order by t.created_at desc), '[]'::jsonb)
+  from (select * from domino.rooms where owner = auth.uid() order by created_at desc limit 30) t
+$$;
+
 -- data só vem quando há versão mais nova que p_since
 create or replace function public.domino_get(p_code text, p_token text default null, p_since bigint default 0) returns jsonb
 language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('v', r.v, 'admin', p_token is not null and r.token_hash = domino.hash(p_token),
+  select jsonb_build_object('v', r.v, 'admin', domino.is_admin(r, p_token),
     'data', case when r.v > coalesce(p_since, 0) then r.data end)
   from domino.rooms r where r.code = upper(p_code)
 $$;
@@ -191,7 +213,7 @@ create or replace function public.domino_patch(p_code text, p_token text, p_patc
 language plpgsql security definer set search_path = '' as $$
 declare d jsonb := domino.load(p_code); k text; val jsonb; n int;
 begin
-  if not exists (select 1 from domino.rooms where code = upper(p_code) and token_hash = domino.hash(p_token)) then
+  if not exists (select 1 from domino.rooms r where r.code = upper(p_code) and domino.is_admin(r, p_token)) then
     raise exception 'Só o organizador pode fazer isso';
   end if;
   for k, val in select * from jsonb_each(p_patch) loop
@@ -271,8 +293,8 @@ begin
 end $$;
 
 revoke all on all functions in schema domino from public, anon, authenticated;
-revoke all on function public.domino_create(text), public.domino_get(text, text, bigint), public.domino_patch(text, text, jsonb),
+revoke all on function public.domino_mine(), public.domino_create(text), public.domino_get(text, text, bigint), public.domino_patch(text, text, jsonb),
   public.domino_point(text, text, text, int, text), public.domino_undo(text, text, text), public.domino_finish(text, text) from public;
-grant execute on function public.domino_create(text), public.domino_get(text, text, bigint), public.domino_patch(text, text, jsonb),
+grant execute on function public.domino_mine(), public.domino_create(text), public.domino_get(text, text, bigint), public.domino_patch(text, text, jsonb),
   public.domino_point(text, text, text, int, text), public.domino_undo(text, text, text), public.domino_finish(text, text) to anon, authenticated;
 notify pgrst, 'reload schema';
