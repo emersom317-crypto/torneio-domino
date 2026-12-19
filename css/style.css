@@ -264,7 +264,7 @@ body.tv .tvexit{display:block;position:fixed;right:16px;top:16px;z-index:30}
 .hist .chipsl span.a{color:var(--ok)}
 .hist .chipsl span.b{color:var(--blue)}
 .winbanner{background:var(--gold);border-radius:16px;padding:16px;text-align:center;margin-bottom:12px;font-weight:800;font-size:1.1rem;box-shadow:0 10px 24px rgba(0,0,0,.3)}
-.winbanner .btn{margin-top:10px;font-size:1.05rem;background:var(--ink);color:var(--ivory);border-color:var(--ink)}
+.winbanner .btn{white-space:normal;max-width:100%;margin-top:10px;font-size:1.05rem;background:var(--ink);color:var(--ivory);border-color:var(--ink)}
 .freebox{background:var(--ivory);border-radius:16px;padding:30px 20px;text-align:center;box-shadow:0 10px 24px rgba(0,0,0,.3)}
 .freebox h3{margin:0 0 6px}
 
