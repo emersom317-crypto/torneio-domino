@@ -4,28 +4,42 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Torneio de Dominó</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='2' width='14' height='28' rx='3' fill='%23f8f4ea' stroke='%231d1a16' stroke-width='1.5'/%3E%3Cline x1='10' y1='16' x2='22' y2='16' stroke='%231d1a16' stroke-width='1.2'/%3E%3Ccircle cx='16' cy='9' r='2' fill='%231d1a16'/%3E%3Ccircle cx='13' cy='20' r='1.6' fill='%231d1a16'/%3E%3Ccircle cx='19' cy='26' r='1.6' fill='%231d1a16'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#0a3d1a">
+<meta name="description" content="Torneio de Dominó da Confraternização do Setor de Licitações e Contratos — CMCP Urucurituba">
+<meta property="og:title" content="Torneio de Dominó · Confraternização CMCP">
+<meta property="og:description" content="Sorteio das duplas, confrontos e chave do torneio da confraternização do Setor de Licitações e Contratos.">
+<meta property="og:image" content="https://emersom317-crypto.github.io/torneio-domino/assets/og.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{
-  --felt:#0b3527;--felt2:#145a42;--ivory:#f8f4ea;--ivory2:#efe8d6;--ink:#1d1a16;--muted:#6f6758;
-  --gold:#e8b443;--gold2:#c9922a;--red:#b9472f;--line:#ddd3bd;--ok:#2c7d52;
+  --felt:#062e14;--felt2:#11622a;--ivory:#fffdf6;--ivory2:#f5eed8;--ink:#10301a;--muted:#5f6b5f;
+  --gold:#f5c21b;--gold2:#c9920a;--blue:#1f7fd8;--brown:#7b3f16;--red:#b9472f;--line:#e3dcc4;--ok:#1c7a35;
 }
 *{box-sizing:border-box}
 html,body{margin:0}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);
-  background:radial-gradient(ellipse 120% 80% at 50% 0%,var(--felt2),var(--felt) 70%) fixed;min-height:100vh}
+body{font-family:Montserrat,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 1px,transparent 1px 46px),
+    repeating-linear-gradient(-45deg,rgba(255,255,255,.035) 0 1px,transparent 1px 46px),
+    radial-gradient(ellipse 120% 80% at 50% 0%,var(--felt2),var(--felt) 72%);
+  background-attachment:fixed;min-height:100vh}
+body::before{content:"";display:block;height:7px;background:linear-gradient(90deg,var(--felt2) 0 25%,var(--gold) 25% 50%,var(--blue) 50% 75%,var(--brown) 75%)}
+.script{font-family:"Dancing Script",cursive;font-weight:700}
 button{font:inherit;cursor:pointer}
 input,textarea{font:inherit}
 
 /* header */
 header{display:flex;align-items:center;gap:14px;padding:16px 22px 10px;color:var(--ivory);flex-wrap:wrap}
-.tile{display:inline-flex;flex-direction:column;width:26px;height:46px;background:var(--ivory);border-radius:5px;
-  box-shadow:0 2px 0 #b9ae95,0 4px 10px rgba(0,0,0,.35);padding:3px;transform:rotate(-12deg);flex:none}
-.tile i{flex:1;display:grid;place-items:center}
-.tile i+i{border-top:1.5px solid var(--ink)}
-.tile b{width:6px;height:6px;border-radius:50%;background:var(--ink)}
-header h1{margin:0;font-size:1.4rem;font-weight:800;letter-spacing:.2px;line-height:1.1}
-header .sub{font-size:.8rem;opacity:.7;margin-top:2px}
+.logo{width:78px;height:78px;flex:none;filter:drop-shadow(0 6px 14px rgba(0,0,0,.45))}
+.brand .eyebrow{font-family:"Dancing Script",cursive;font-weight:700;color:var(--gold);font-size:1.45rem;line-height:1;text-shadow:0 2px 6px rgba(0,0,0,.35)}
+header h1{margin:2px 0 0;font-size:1.55rem;font-weight:900;letter-spacing:.3px;line-height:1.1;text-transform:uppercase}
+header .sub{font-size:.74rem;opacity:.8;margin-top:4px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+@media (max-width:600px){.logo{width:58px;height:58px}header h1{font-size:1.15rem}.brand .eyebrow{font-size:1.2rem}}
 .hactions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .hbtn{background:rgba(255,255,255,.1);color:var(--ivory);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:7px 14px;font-size:.88rem}
 .hbtn:hover{background:rgba(255,255,255,.18)}
@@ -110,7 +124,17 @@ details textarea{margin:8px 0}
 .pair.bye{background:var(--ivory2);border-style:dashed}
 
 /* bracket */
-.champ{text-align:center;color:var(--ink);background:linear-gradient(180deg,#fff7df,var(--ivory));border:2px solid var(--gold)}
+.champ{text-align:center;color:var(--ink);background:linear-gradient(180deg,#fff6d2,var(--ivory) 60%);border:3px solid var(--gold)}
+.champ .seal{width:120px;height:120px;margin:-4px auto 4px;display:block;filter:drop-shadow(0 6px 12px rgba(0,0,0,.25))}
+.champ h2{font-weight:900}
+.hero{display:flex;gap:20px;align-items:center}
+.hero img{width:130px;border-radius:12px;box-shadow:0 6px 16px rgba(0,0,0,.25);flex:none}
+.hero h2{font-weight:900;margin-bottom:6px}
+.hero p{margin:0;color:var(--muted);line-height:1.5}
+@media (max-width:600px){.hero img{width:90px}}
+footer{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--ivory);opacity:.75;font-size:.78rem;padding:10px 0 30px;font-weight:600;letter-spacing:.04em}
+footer img{width:38px;height:38px}
+body.tv footer{display:none}
 .champ .trophy{font-size:3rem;line-height:1}
 .champ h2{justify-content:center;font-size:1.6rem;margin:6px 0 2px}
 .champ .names{font-size:1.15rem;font-weight:650}
@@ -128,7 +152,7 @@ details textarea{margin:8px 0}
 .rcol{display:flex;flex-direction:column;min-width:230px;flex:1}
 .rcol>h3{margin:0 0 10px;color:var(--ivory);font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;opacity:.85;text-align:center}
 .rcol>.col{display:flex;flex-direction:column;justify-content:space-around;flex:1;gap:14px}
-.match{background:var(--ivory);border-radius:10px;box-shadow:0 3px 0 #b9ae95,0 8px 18px rgba(0,0,0,.3);overflow:hidden;position:relative}
+.match{background:var(--ivory);border-radius:10px;box-shadow:0 3px 0 var(--gold2),0 8px 18px rgba(0,0,0,.35);overflow:hidden;position:relative}
 .match .mh{display:flex;justify-content:space-between;font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:6px 10px 0}
 .match .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px}
 .match .row+.row{border-top:1.5px dashed var(--line)}
@@ -137,13 +161,14 @@ details textarea{margin:8px 0}
 .match .row .nm small{display:block;color:var(--muted);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
 .match .row .sc{font-weight:800;font-size:1.05rem;min-width:28px;text-align:right}
 .match .row.tbd .nm{color:var(--muted);font-style:italic;font-size:.88rem}
-.match .row.win{background:#fff4d6}
+.match .row.win{background:#fff1bd}
 .match .row.win .nm b::after{content:" ●";color:var(--gold2)}
 .match .row.lose{opacity:.5}
 .match.ready{outline:2.5px solid var(--gold);cursor:pointer}
 .match.ready:hover{transform:translateY(-1px)}
 .match.done.edit{cursor:pointer}
-.match.byem{opacity:.75}
+.match.byem{opacity:.85;background:var(--ivory2);box-shadow:0 2px 0 rgba(0,0,0,.15)}
+.match.byem .row.win{background:none}
 .match.byem .row.tbd{font-size:.8rem}
 .tag{display:inline-block;background:var(--gold);color:var(--ink);border-radius:6px;padding:0 6px;font-size:.68rem}
 .third{max-width:300px;margin:0 0 16px}
@@ -175,7 +200,9 @@ dialog::backdrop{background:rgba(5,25,18,.65)}
 /* viewer / telão */
 body.viewer .edit{display:none!important}
 body.tv header .hactions,body.tv .steps,body.tv .nav,body.tv .edit{display:none!important}
-body.tv header h1{font-size:2.2rem}
+body.tv header h1{font-size:2.4rem}
+body.tv .logo{width:130px;height:130px}
+body.tv .brand .eyebrow{font-size:2.2rem}
 body.tv .match .row .nm b{font-size:1.1rem}
 body.tv .match .row .nm small{font-size:.92rem;max-width:240px}
 body.tv .match .row .sc{font-size:1.35rem}
@@ -187,10 +214,11 @@ body.tv .tvexit{display:block;position:fixed;right:16px;top:16px;z-index:30}
 <body>
 <div id="viewerBar" class="viewer-bar" hidden></div>
 <header>
-  <div class="tile" aria-hidden="true"><i><b></b></i><i style="grid-template-columns:1fr 1fr;display:grid;gap:6px;padding:4px"><b></b><b></b></i></div>
-  <div>
+  <img class="logo" src="assets/selo-confra-360.webp" alt="Confraternização CMCP — Prefeitura Municipal de Urucurituba">
+  <div class="brand">
+    <div class="eyebrow">Confraternização</div>
     <h1 id="title">Torneio de Dominó</h1>
-    <div class="sub" id="subtitle">Sorteio de duplas e chave do torneio</div>
+    <div class="sub" id="subtitle">Setor de Licitações e Contratos · CMCP Urucurituba</div>
   </div>
   <div class="hactions">
     <button class="hbtn" data-act="share" id="shareBtn">Compartilhar</button>
@@ -208,6 +236,7 @@ body.tv .tvexit{display:block;position:fixed;right:16px;top:16px;z-index:30}
 <button class="hbtn tvexit" data-act="tv" style="background:rgba(0,0,0,.4)">Sair do telão</button>
 <nav class="steps" id="steps"></nav>
 <main id="app"></main>
+<footer><img src="assets/selo-cmcp-360.webp" alt="">Comissão Municipal de Contratações Públicas · Prefeitura Municipal de Urucurituba</footer>
 
 <dialog id="dlg"><div class="dl" id="dlgBody"></div></dialog>
 <input type="file" id="fileIn" accept="application/json,.json" hidden>
@@ -311,7 +340,12 @@ function viewSetup(){
   const locked = S.teams.length > 0;
   const st = playersStatus();
   return `
-  <section class="panel">
+  <section class="panel hero">
+    <img src="assets/cartaz-600.webp" alt="Cartaz da Confraternização do Setor de Licitações e Contratos">
+    <div><h2>Bem-vindos ao torneio de dominó!</h2>
+    <p>Cadastre os participantes da confraternização, sorteie as duplas e os confrontos e acompanhe a chave até a grande final. Boa sorte a todos — e que vença a melhor dupla! 🎉</p></div>
+  </section>
+  <section class="panel edit">
     <h2>Configuração</h2>
     <div class="grid3">
       <label>Nome do torneio<input data-f="name" value="${esc(S.name)}" ${viewOnly?'disabled':''}></label>
@@ -403,7 +437,7 @@ function viewBracket(){
     let thirdTxt = '';
     if(B.third && B.third.w) thirdTxt = `<span>🥉 3º lugar: <b>Dupla ${B.third.w}</b> — ${esc(tPlayers(B.third.w))}</span>`;
     else if(!S.third && B.rounds.length>=2){ const s = B.rounds[B.rounds.length-2].map(loserOf).filter(Boolean); if(s.length) thirdTxt = `<span>🥉 Semifinalistas: ${s.map(id=>`<b>Dupla ${id}</b>`).join(' e ')}</span>`; }
-    html += `<section class="panel champ"><div class="trophy">🏆</div><h2>Campeões: Dupla ${B.champion}</h2><div class="names">${esc(tPlayers(B.champion))}</div>
+    html += `<section class="panel champ"><img class="seal" src="assets/selo-confra-360.webp" alt=""><div class="trophy">🏆</div><h2>Campeões: Dupla ${B.champion}</h2><div class="names">${esc(tPlayers(B.champion))}</div>
       <div class="podium"><span>🥈 Vice: <b>Dupla ${vice}</b> — ${esc(tPlayers(vice))}</span>${thirdTxt}</div></section>`;
     if(S.celebrated !== B.champion && !viewOnly){ S.celebrated = B.champion; save(); setTimeout(confetti, 200); }
   }
@@ -553,7 +587,7 @@ function share(){
 }
 
 function confetti(){
-  const colors = ['#e8b443','#f8f4ea','#b9472f','#2c7d52','#ffffff'];
+  const colors = ['#f5c21b','#11622a','#1f7fd8','#7b3f16','#ffffff','#f5c21b'];
   for(let i=0; i<110; i++){
     const c = document.createElement('div'); c.className = 'confetti';
     c.style.left = Math.random()*100 + 'vw';
