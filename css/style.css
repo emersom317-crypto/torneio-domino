@@ -286,3 +286,4 @@ body.compact header{padding:10px 18px 8px}
 body.compact .logo{width:44px;height:44px}
 body.compact .brand .sub,body.compact .brand .eyebrow,body.compact footer{display:none}
 body.compact header h1{font-size:1.05rem}
+header .brand{flex:1;min-width:0}

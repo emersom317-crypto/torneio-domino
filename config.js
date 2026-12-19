@@ -1,4 +1,4 @@
-// Configuração do Firebase (Realtime Database) para as salas ao vivo.
-// Cole aqui o objeto firebaseConfig do seu projeto. Enquanto estiver null,
-// o site roda em "modo demonstração" (a sala só funciona no próprio navegador).
-window.FIREBASE_CONFIG = null;
+// Projeto do Supabase que guarda as salas ao vivo.
+// Só a URL e a chave pública ("publishable" ou "anon"). NUNCA coloque aqui a chave "secret"/"service_role".
+// Com os campos vazios, o site roda em modo demonstração (a sala só existe no próprio navegador).
+window.SUPABASE_CONFIG = { url: '', key: '' };

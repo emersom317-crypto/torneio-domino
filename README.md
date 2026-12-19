@@ -1,6 +1,6 @@
 # Torneio de Dominó · Confraternização CMCP
 
-Site estático (GitHub Pages) para o torneio de dominó em duplas da confraternização do Setor de Licitações e Contratos, com **salas ao vivo** via Firebase Realtime Database.
+Site estático (GitHub Pages) para o torneio de dominó em duplas da confraternização do Setor de Licitações e Contratos, com **salas ao vivo** via Supabase.
 
 ## Como funciona
 
@@ -12,15 +12,15 @@ Site estático (GitHub Pages) para o torneio de dominó em duplas da confraterni
 
 O aparelho que criou a sala é o organizador. Para organizar também de outro aparelho, use o "Link de organizador" em *Convidar*.
 
-## Configurar o tempo real (Firebase)
+## Configurar o tempo real (Supabase)
 
-Sem configuração o site roda em modo demonstração (a sala só existe no navegador). Para ligar o tempo real:
+Sem configuração o site roda em modo demonstração (a sala só existe no navegador). Para ligar:
 
-1. Em https://console.firebase.google.com crie um projeto.
-2. *Criação → Realtime Database → Criar banco de dados* (modo bloqueado).
-3. Na aba *Regras*, cole o conteúdo de [`database.rules.json`](database.rules.json) e publique.
-4. *Configurações do projeto → Seus apps → Web (`</>`)*, registre o app e copie o objeto `firebaseConfig`.
-5. Cole esse objeto em [`config.js`](config.js) no lugar de `null` e publique.
+1. Em https://supabase.com crie um projeto gratuito.
+2. No *SQL Editor*, cole o conteúdo de [`supabase/schema.sql`](supabase/schema.sql) e clique em *Run*.
+3. Copie a *Project URL* e a chave pública (*publishable* ou *anon*) para [`config.js`](config.js). Nunca use a chave *secret*/*service_role*.
+
+O banco só aceita acesso pelas funções `domino_*`. Com o código da sala dá para ler, marcar/desfazer pontos e encerrar partida que atingiu a pontuação; o resto exige a chave do organizador, conferida no servidor. Projetos gratuitos pausam depois de um período sem uso: reative no painel antes do evento.
 
 ## Desenvolvimento
 
