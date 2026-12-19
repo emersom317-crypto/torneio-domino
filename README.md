@@ -1,20 +1,29 @@
-# Torneio de Dominó
+# Torneio de Dominó · Confraternização CMCP
 
-Página única (HTML + JS, sem dependências) para organizar o torneio de dominó em duplas da confraternização.
+Site estático (GitHub Pages) para o torneio de dominó em duplas da confraternização do Setor de Licitações e Contratos, com **salas ao vivo** via Firebase Realtime Database.
 
-## Fluxo
+## Como funciona
 
-1. **Participantes**: nome do torneio, pontos por partida, número de mesas, disputa de 3º lugar e lista de nomes (dá para colar uma lista). Com número ímpar, adicione um "Coringa".
-2. **Duplas**: sorteio aleatório (com animação) que forma as duplas.
-3. **Confrontos**: sorteio da chave mata-mata. Se o número de duplas não fecha a chave (4, 8, 16…), algumas duplas sorteadas ganham folga na 1ª rodada.
-4. **Chave**: lance o placar de cada jogo e o vencedor avança sozinho. A lista "Próximos jogos" distribui as partidas pelas mesas disponíveis. No fim aparecem campeão, vice e 3º lugar.
+1. **Criar sala**: o organizador cria o torneio e recebe um código de 6 letras (ex.: `QFXEVS`) e um link/QR code.
+2. **Organizar** (só o organizador): participantes, pontos por partida, número de mesas, sorteio das duplas e dos confrontos.
+3. **Participantes** entram pelo link, QR code ou digitando o código, e acompanham ao vivo a **Chave**, as **Mesas** e as **Duplas**.
+4. **Marcar pontos**: em *Mesas → Marcar pontos*, quem está na mesa lança +5, +10, +15, +20, +25, +30, +40, +50 (ou outro valor) para cada dupla, com botão de desfazer. Quando uma dupla atinge a pontuação da partida, aparece *Encerrar partida*: o vencedor avança na chave e o próximo jogo entra sozinho na mesa.
+5. **Modo telão**: tela cheia com a chave, o placar das mesas e o QR code da sala.
 
-## Extras
+O aparelho que criou a sala é o organizador. Para organizar também de outro aparelho, use o "Link de organizador" em *Convidar*.
 
-- **Compartilhar**: gera um link somente leitura com a situação atual da chave, para mandar no grupo.
-- **Modo telão**: tela cheia com letras maiores, para projetar.
-- **Backup**: baixar/restaurar o torneio em `.json`. Os dados ficam salvos no navegador do organizador (localStorage).
+## Configurar o tempo real (Firebase)
 
-## Hospedagem
+Sem configuração o site roda em modo demonstração (a sala só existe no navegador). Para ligar o tempo real:
 
-Publicado via GitHub Pages a partir da branch `main`.
+1. Em https://console.firebase.google.com crie um projeto.
+2. *Criação → Realtime Database → Criar banco de dados* (modo bloqueado).
+3. Na aba *Regras*, cole o conteúdo de [`database.rules.json`](database.rules.json) e publique.
+4. *Configurações do projeto → Seus apps → Web (`</>`)*, registre o app e copie o objeto `firebaseConfig`.
+5. Cole esse objeto em [`config.js`](config.js) no lugar de `null` e publique.
+
+## Desenvolvimento
+
+```
+python -m http.server 8777
+```
