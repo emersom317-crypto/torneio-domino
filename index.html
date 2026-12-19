@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Torneio de Dominó</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='2' width='14' height='28' rx='3' fill='%23f8f4ea' stroke='%231d1a16' stroke-width='1.5'/%3E%3Cline x1='10' y1='16' x2='22' y2='16' stroke='%231d1a16' stroke-width='1.2'/%3E%3Ccircle cx='16' cy='9' r='2' fill='%231d1a16'/%3E%3Ccircle cx='13' cy='20' r='1.6' fill='%231d1a16'/%3E%3Ccircle cx='19' cy='26' r='1.6' fill='%231d1a16'/%3E%3C/svg%3E">
+<style>
+:root{
+  --felt:#0b3527;--felt2:#145a42;--ivory:#f8f4ea;--ivory2:#efe8d6;--ink:#1d1a16;--muted:#6f6758;
+  --gold:#e8b443;--gold2:#c9922a;--red:#b9472f;--line:#ddd3bd;--ok:#2c7d52;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);
+  background:radial-gradient(ellipse 120% 80% at 50% 0%,var(--felt2),var(--felt) 70%) fixed;min-height:100vh}
+button{font:inherit;cursor:pointer}
+input,textarea{font:inherit}
+
+/* header */
+header{display:flex;align-items:center;gap:14px;padding:16px 22px 10px;color:var(--ivory);flex-wrap:wrap}
+.tile{display:inline-flex;flex-direction:column;width:26px;height:46px;background:var(--ivory);border-radius:5px;
+  box-shadow:0 2px 0 #b9ae95,0 4px 10px rgba(0,0,0,.35);padding:3px;transform:rotate(-12deg);flex:none}
+.tile i{flex:1;display:grid;place-items:center}
+.tile i+i{border-top:1.5px solid var(--ink)}
+.tile b{width:6px;height:6px;border-radius:50%;background:var(--ink)}
+header h1{margin:0;font-size:1.4rem;font-weight:800;letter-spacing:.2px;line-height:1.1}
+header .sub{font-size:.8rem;opacity:.7;margin-top:2px}
+.hactions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.hbtn{background:rgba(255,255,255,.1);color:var(--ivory);border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:7px 14px;font-size:.88rem}
+.hbtn:hover{background:rgba(255,255,255,.18)}
+.menu{position:relative}
+.menu ul{position:absolute;right:0;top:calc(100% + 6px);background:var(--ivory);color:var(--ink);list-style:none;margin:0;padding:6px;border-radius:10px;
+  box-shadow:0 10px 30px rgba(0,0,0,.35);min-width:200px;z-index:20;display:none}
+.menu.open ul{display:block}
+.menu li button{width:100%;text-align:left;background:none;border:0;padding:9px 12px;border-radius:7px}
+.menu li button:hover{background:var(--ivory2)}
+.menu li button.danger{color:var(--red)}
+
+/* steps */
+.steps{display:flex;gap:6px;padding:4px 22px 18px;overflow-x:auto;max-width:1240px;margin:0 auto}
+.step{display:flex;align-items:center;gap:8px;white-space:nowrap;background:none;border:0;color:var(--ivory);opacity:.45;padding:6px 10px;border-radius:999px}
+.step span{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;font-size:.8rem;font-weight:700}
+.step.reach{opacity:.8}
+.step.on{opacity:1;background:rgba(255,255,255,.12)}
+.step.on span{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.step:disabled{cursor:default}
+.sep{color:var(--ivory);opacity:.3;align-self:center}
+
+main{max-width:1240px;margin:0 auto;padding:0 18px 80px}
+.panel{background:var(--ivory);border-radius:14px;padding:20px 22px;margin-bottom:16px;box-shadow:0 10px 28px rgba(0,0,0,.28)}
+.panel h2{margin:0 0 14px;font-size:1.1rem;display:flex;align-items:center;gap:10px}
+.muted{color:var(--muted)}
+.badge{background:var(--ink);color:var(--ivory);border-radius:999px;padding:1px 9px;font-size:.8rem}
+.grid3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px}
+@media (max-width:700px){.grid3{grid-template-columns:1fr}}
+label{display:flex;flex-direction:column;gap:5px;font-size:.85rem;color:var(--muted);font-weight:600}
+input[type=text],input[type=number],input:not([type]),textarea{border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:9px 11px;color:var(--ink);width:100%}
+input:focus,textarea:focus{outline:none;border-color:var(--gold2);box-shadow:0 0 0 3px rgba(232,180,67,.25)}
+label.check{flex-direction:row;align-items:center;gap:8px;margin-top:14px;color:var(--ink);font-weight:500}
+label.check input{width:18px;height:18px;accent-color:var(--ok)}
+.add{display:flex;gap:8px;margin-bottom:10px}
+details{margin:6px 0 12px}
+details summary{cursor:pointer;color:var(--muted);font-size:.9rem}
+details textarea{margin:8px 0}
+
+.btn{border:1.5px solid var(--ink);background:#fff;color:var(--ink);border-radius:10px;padding:9px 16px;font-weight:650;white-space:nowrap}
+.btn:hover{background:var(--ivory2)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.btn.primary:hover{background:#f0c25c}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.small{padding:5px 11px;font-size:.85rem}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.nav .btn.ghost{color:var(--ivory)}
+.nav .btn.ghost:hover{background:rgba(255,255,255,.1)}
+.nav>div{display:flex;gap:8px;flex-wrap:wrap}
+
+.chips{list-style:none;padding:0;margin:8px 0;display:flex;flex-wrap:wrap;gap:7px}
+.chips li{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:5px 6px 5px 13px;display:flex;align-items:center;gap:4px;font-size:.92rem}
+.chips li.locked{padding-right:13px}
+.chips button{border:0;background:none;color:var(--muted);font-size:1.1rem;line-height:1;width:22px;height:22px;border-radius:50%}
+.chips button:hover{background:var(--ivory2);color:var(--red)}
+.status{margin:12px 0 0;font-weight:600;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.status.ok{color:var(--ok)}
+.status.warn{color:var(--red)}
+.notice{background:var(--ivory2);border-radius:10px;padding:10px 14px;margin-bottom:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:.92rem}
+.empty{padding:30px;text-align:center;color:var(--muted);border:2px dashed var(--line);border-radius:12px;grid-column:1/-1}
+
+/* teams */
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.team{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:center}
+.tnum{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:var(--ink);color:var(--ivory);font-weight:800}
+.tp{display:flex;flex-direction:column;min-width:0}
+.tp span{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tp span+span::before{content:"& ";color:var(--muted);font-weight:400}
+.team.rolling .tp span{color:var(--muted);filter:blur(.4px)}
+.revealed{animation:pop .45s ease}
+@keyframes pop{0%{transform:scale(.92);border-color:var(--gold)}60%{transform:scale(1.04);border-color:var(--gold)}100%{transform:none}}
+
+/* matchups list */
+.pairs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.pair{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+.pair .ph{font-size:.75rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.pair .vs{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.pair .vs>div:last-child{text-align:right}
+.pair .vs em{font-style:normal;font-weight:800;color:var(--gold2)}
+.pair .t b{display:block}
+.pair .t small{color:var(--muted)}
+.pair.bye{background:var(--ivory2);border-style:dashed}
+
+/* bracket */
+.champ{text-align:center;color:var(--ink);background:linear-gradient(180deg,#fff7df,var(--ivory));border:2px solid var(--gold)}
+.champ .trophy{font-size:3rem;line-height:1}
+.champ h2{justify-content:center;font-size:1.6rem;margin:6px 0 2px}
+.champ .names{font-size:1.15rem;font-weight:650}
+.podium{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;margin-top:14px;color:var(--muted);font-size:.95rem}
+.podium b{color:var(--ink)}
+
+.queue{display:flex;flex-direction:column;gap:8px}
+.qitem{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:9px 12px}
+.qitem .mesa{font-weight:800;background:var(--gold);border-radius:8px;padding:4px 10px;white-space:nowrap}
+.qitem .mesa.wait{background:var(--ivory2);color:var(--muted);font-weight:650}
+.qitem .round{font-size:.78rem;color:var(--muted)}
+.qitem button{white-space:nowrap}
+
+.bracket{display:flex;gap:26px;overflow-x:auto;padding:4px 2px 14px;margin-bottom:16px}
+.rcol{display:flex;flex-direction:column;min-width:230px;flex:1}
+.rcol>h3{margin:0 0 10px;color:var(--ivory);font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;opacity:.85;text-align:center}
+.rcol>.col{display:flex;flex-direction:column;justify-content:space-around;flex:1;gap:14px}
+.match{background:var(--ivory);border-radius:10px;box-shadow:0 3px 0 #b9ae95,0 8px 18px rgba(0,0,0,.3);overflow:hidden;position:relative}
+.match .mh{display:flex;justify-content:space-between;font-size:.7rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:6px 10px 0}
+.match .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px}
+.match .row+.row{border-top:1.5px dashed var(--line)}
+.match .row .nm{min-width:0}
+.match .row .nm b{display:block;font-size:.9rem}
+.match .row .nm small{display:block;color:var(--muted);font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+.match .row .sc{font-weight:800;font-size:1.05rem;min-width:28px;text-align:right}
+.match .row.tbd .nm{color:var(--muted);font-style:italic;font-size:.88rem}
+.match .row.win{background:#fff4d6}
+.match .row.win .nm b::after{content:" ●";color:var(--gold2)}
+.match .row.lose{opacity:.5}
+.match.ready{outline:2.5px solid var(--gold);cursor:pointer}
+.match.ready:hover{transform:translateY(-1px)}
+.match.done.edit{cursor:pointer}
+.match.byem{opacity:.75}
+.match.byem .row.tbd{font-size:.8rem}
+.tag{display:inline-block;background:var(--gold);color:var(--ink);border-radius:6px;padding:0 6px;font-size:.68rem}
+.third{max-width:300px;margin:0 0 16px}
+.third h3{color:var(--ivory);font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;opacity:.85;margin:0 0 10px}
+
+/* dialog */
+dialog{border:0;border-radius:16px;padding:0;max-width:440px;width:calc(100% - 30px);background:var(--ivory);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(5,25,18,.65)}
+.dl{padding:20px 22px}
+.dl h3{margin:0 0 4px}
+.dl .muted{font-size:.88rem;margin:0 0 14px}
+.res{display:grid;grid-template-columns:1fr 90px;gap:10px;align-items:stretch}
+.pick{text-align:left;background:#fff;border:2px solid var(--line);border-radius:11px;padding:10px 12px}
+.pick small{display:block;color:var(--muted)}
+.pick.on{border-color:var(--ok);background:#eaf6ee}
+.pick.on b::after{content:" ✓";color:var(--ok)}
+.res input{text-align:center;font-size:1.3rem;font-weight:800}
+.dlf{display:flex;justify-content:space-between;gap:8px;margin-top:18px;flex-wrap:wrap}
+.dlf div{display:flex;gap:8px}
+.share input{font-size:.85rem}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--ivory);padding:10px 18px;border-radius:999px;font-size:.92rem;z-index:50;box-shadow:0 8px 24px rgba(0,0,0,.4);animation:tin .2s ease}
+@keyframes tin{from{opacity:0;transform:translate(-50%,8px)}}
+.viewer-bar{background:var(--gold);color:var(--ink);text-align:center;padding:8px 14px;font-size:.9rem;font-weight:600}
+
+.confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:40;pointer-events:none;animation:fall linear forwards;border-radius:2px}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+/* viewer / telão */
+body.viewer .edit{display:none!important}
+body.tv header .hactions,body.tv .steps,body.tv .nav,body.tv .edit{display:none!important}
+body.tv header h1{font-size:2.2rem}
+body.tv .match .row .nm b{font-size:1.1rem}
+body.tv .match .row .nm small{font-size:.92rem;max-width:240px}
+body.tv .match .row .sc{font-size:1.35rem}
+body.tv .qitem{font-size:1.15rem}
+.tvexit{display:none}
+body.tv .tvexit{display:block;position:fixed;right:16px;top:16px;z-index:30}
+</style>
+</head>
+<body>
+<div id="viewerBar" class="viewer-bar" hidden></div>
+<header>
+  <div class="tile" aria-hidden="true"><i><b></b></i><i style="grid-template-columns:1fr 1fr;display:grid;gap:6px;padding:4px"><b></b><b></b></i></div>
+  <div>
+    <h1 id="title">Torneio de Dominó</h1>
+    <div class="sub" id="subtitle">Sorteio de duplas e chave do torneio</div>
+  </div>
+  <div class="hactions">
+    <button class="hbtn" data-act="share" id="shareBtn">Compartilhar</button>
+    <button class="hbtn" data-act="tv">Modo telão</button>
+    <div class="menu edit" id="menu">
+      <button class="hbtn" data-act="menu" aria-haspopup="true">Mais ▾</button>
+      <ul>
+        <li><button data-act="export">Baixar backup (.json)</button></li>
+        <li><button data-act="import">Restaurar backup…</button></li>
+        <li><button data-act="reset" class="danger">Começar novo torneio</button></li>
+      </ul>
+    </div>
+  </div>
+</header>
+<button class="hbtn tvexit" data-act="tv" style="background:rgba(0,0,0,.4)">Sair do telão</button>
+<nav class="steps" id="steps"></nav>
+<main id="app"></main>
+
+<dialog id="dlg"><div class="dl" id="dlgBody"></div></dialog>
+<input type="file" id="fileIn" accept="application/json,.json" hidden>
+
+<script>
+const KEY = 'torneio-domino-v1';
+const BYE = 0;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function rnd(n){ const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; }
+function shuffle(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function fresh(){ return { name:'Torneio de Dominó', target:100, tables:4, third:true, players:[], teams:[], slots:[], results:{}, stage:'setup', celebrated:null }; }
+let S = fresh();
+let viewOnly = false, busy = false, skip = false;
+
+/* ---------- persistence ---------- */
+function save(){ if(!viewOnly) try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function b64e(str){ const bytes = new TextEncoder().encode(str); let bin=''; bytes.forEach(b=>bin+=String.fromCharCode(b)); return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function b64d(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); const bin=atob(s); return new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))); }
+function sanitize(o){ const f=fresh(); return Object.assign(f, o||{}); }
+(function init(){
+  const h = location.hash;
+  if(h.startsWith('#v=')){
+    try{ S = sanitize(JSON.parse(b64d(h.slice(3)))); viewOnly = true; }catch(e){ alert('Link de visualização inválido.'); }
+  }
+  if(!viewOnly){ try{ const raw = localStorage.getItem(KEY); if(raw) S = sanitize(JSON.parse(raw)); }catch(e){} }
+  if(viewOnly){
+    document.body.classList.add('viewer');
+    const bar = $('#viewerBar'); bar.hidden = false;
+    bar.textContent = 'Modo visualização — esta é uma foto do torneio no momento em que o link foi gerado. Peça um link novo ao organizador para ver atualizações.';
+  }
+})();
+
+/* ---------- helpers ---------- */
+const team = id => S.teams.find(t => t.id === id);
+const tPlayers = id => { const t = team(id); return t ? t.p.join(' & ') : ''; };
+function roundName(count, idx){
+  if(count===1) return 'Final'; if(count===2) return 'Semifinal';
+  if(count===4) return 'Quartas de final'; if(count===8) return 'Oitavas de final';
+  return `${idx+1}ª rodada`;
+}
+function playersStatus(){
+  const n = S.players.length;
+  if(n < 4) return { ok:false, msg:`Adicione pelo menos 4 participantes (faltam ${4-n}).` };
+  if(n % 2) return { ok:false, odd:true, msg:`Número ímpar de participantes (${n}). Adicione mais um ou um coringa.` };
+  return { ok:true, msg:`${n} participantes → ${n/2} duplas.` };
+}
+
+/* ---------- bracket engine ---------- */
+function resolveMatch(x){
+  if(x.a===BYE && x.b===BYE){ x.bye=true; x.w=BYE; return; }
+  if(x.a===BYE && x.b){ x.bye=true; x.w=x.b; return; }
+  if(x.b===BYE && x.a){ x.bye=true; x.w=x.a; return; }
+  if(x.a && x.b){
+    const r = S.results[x.k];
+    if(r && r.a===x.a && r.b===x.b){ x.sa=r.sa; x.sb=r.sb; x.w=r.w; }
+    else if(r){ delete S.results[x.k]; }
+  } else if(S.results[x.k]) delete S.results[x.k];
+}
+const loserOf = x => x.w==null ? null : (x.w===x.a ? x.b : x.a);
+
+function computeBracket(){
+  if(!S.slots.length) return null;
+  const rounds = [];
+  let cur = [];
+  for(let m=0; m<S.slots.length/2; m++) cur.push({ r:0, m, k:`0-${m}`, a:S.slots[2*m], b:S.slots[2*m+1], w:null });
+  let r = 0;
+  while(true){
+    cur.forEach(resolveMatch);
+    rounds.push(cur);
+    if(cur.length===1) break;
+    const nx = [];
+    for(let m=0; m<cur.length/2; m++) nx.push({ r:r+1, m, k:`${r+1}-${m}`, a:cur[2*m].w, b:cur[2*m+1].w, w:null });
+    cur = nx; r++;
+  }
+  let third = null;
+  if(S.third && rounds.length>=2){
+    const semis = rounds[rounds.length-2];
+    const la = loserOf(semis[0]), lb = loserOf(semis[1]);
+    if(la!==BYE && lb!==BYE){
+      third = { r:'3', m:0, k:'3rd', a:la, b:lb, w:null, third:true };
+      resolveMatch(third);
+    }
+  } else if(S.results['3rd']) delete S.results['3rd'];
+  // numbering + names
+  let no = 0; const all = [];
+  rounds.forEach((rd, i) => rd.forEach(x => { x.rname = roundName(rd.length, i); if(!x.bye){ x.no = ++no; all.push(x); } }));
+  if(third){ third.rname = 'Disputa de 3º lugar'; third.no = ++no; all.splice(all.length-1, 0, third); }
+  // table assignment for ready matches
+  const ready = all.filter(x => x.a && x.b && x.w==null);
+  ready.forEach((x,i) => { x.table = i < S.tables ? i+1 : null; });
+  const final = rounds[rounds.length-1][0];
+  const champion = final.w || null;
+  return { rounds, third, all, ready, final, champion };
+}
+
+/* ---------- views ---------- */
+function viewSetup(){
+  const locked = S.teams.length > 0;
+  const st = playersStatus();
+  return `
+  <section class="panel">
+    <h2>Configuração</h2>
+    <div class="grid3">
+      <label>Nome do torneio<input data-f="name" value="${esc(S.name)}" ${viewOnly?'disabled':''}></label>
+      <label>Partida vai até (pontos)<input type="number" min="1" data-f="target" value="${S.target}" ${viewOnly?'disabled':''}></label>
+      <label>Mesas disponíveis<input type="number" min="1" data-f="tables" value="${S.tables}" ${viewOnly?'disabled':''}></label>
+    </div>
+    <label class="check"><input type="checkbox" data-f="third" ${S.third?'checked':''} ${viewOnly?'disabled':''}> Ter disputa de 3º lugar</label>
+  </section>
+  <section class="panel">
+    <h2>Participantes <span class="badge">${S.players.length}</span></h2>
+    ${locked ? `<div class="notice edit"><span>As duplas já foram sorteadas, então a lista está travada.</span><button data-act="unlock" class="btn small">Liberar lista (apaga o sorteio)</button></div>` : `
+    <div class="edit">
+      <form class="add" id="addForm"><input id="pname" placeholder="Nome do participante e Enter" autocomplete="off"><button class="btn">Adicionar</button></form>
+      <details><summary>Colar uma lista de nomes (um por linha)</summary><textarea id="bulk" rows="6" placeholder="Ana&#10;Bruno&#10;Carla"></textarea><button class="btn small" data-act="bulk">Adicionar todos</button></details>
+    </div>`}
+    ${S.players.length ? `<ul class="chips">${S.players.map((p,i)=>`<li class="${locked||viewOnly?'locked':''}">${esc(p)}${locked||viewOnly?'':`<button data-act="rm" data-i="${i}" aria-label="Remover ${esc(p)}">×</button>`}</li>`).join('')}</ul>` : `<div class="empty">Nenhum participante ainda.</div>`}
+    <p class="status ${st.ok?'ok':'warn'}">${st.msg} ${st.odd && !locked ? '<button class="btn small edit" data-act="joker">+ Coringa</button>':''}</p>
+  </section>
+  <div class="nav"><span></span><button class="btn primary" data-act="go" data-s="teams" ${st.ok?'':'disabled'}>${locked?'Ver duplas →':'Ir para o sorteio das duplas →'}</button></div>`;
+}
+
+function teamCard(t){ return `<div class="team" id="t${t.id}"><div class="tnum">${t.id}</div><div class="tp"><span>${esc(t.p[0])}</span><span>${esc(t.p[1])}</span></div></div>`; }
+
+function viewTeams(){
+  const has = S.teams.length > 0;
+  return `
+  <section class="panel">
+    <h2>Sorteio das duplas</h2>
+    <p class="muted">${S.players.length} participantes serão divididos aleatoriamente em ${S.players.length/2} duplas.</p>
+    <div class="teams" id="teams">${has ? S.teams.map(teamCard).join('') : '<div class="empty">Clique em “Sortear duplas” para começar.</div>'}</div>
+  </section>
+  <div class="nav">
+    <button class="btn ghost" data-act="go" data-s="setup">← Participantes</button>
+    <div>
+      ${busy ? '<button class="btn" data-act="skip">Pular animação</button>' : `<button class="btn edit" data-act="drawTeams">${has?'Sortear de novo':'Sortear duplas'}</button>`}
+      ${has && !busy ? '<button class="btn primary" data-act="go" data-s="draw">Sortear confrontos →</button>' : ''}
+    </div>
+  </div>`;
+}
+
+function pairCard(a, b, i){
+  if(b===BYE) return `<div class="pair bye"><div class="ph">Chave ${i+1}</div><div class="t"><b>Dupla ${a}</b><small>${esc(tPlayers(a))}</small></div><p class="muted" style="margin:6px 0 0;font-size:.85rem">Folga na 1ª rodada — avança direto</p></div>`;
+  return `<div class="pair"><div class="ph">Chave ${i+1}</div><div class="vs"><div class="t"><b>Dupla ${a}</b><small>${esc(tPlayers(a))}</small></div><em>×</em><div class="t"><b>Dupla ${b}</b><small>${esc(tPlayers(b))}</small></div></div></div>`;
+}
+
+function viewDraw(){
+  const has = S.slots.length > 0;
+  const n = S.teams.length; let size = 2; while(size < n) size *= 2;
+  const byes = size - n;
+  const pairs = [];
+  for(let m=0; m<S.slots.length/2; m++) pairs.push(pairCard(S.slots[2*m], S.slots[2*m+1], m));
+  return `
+  <section class="panel">
+    <h2>Sorteio dos confrontos</h2>
+    <p class="muted">${n} duplas no mata-mata. ${byes ? `Como ${n} não fecha uma chave completa, ${byes} dupla${byes>1?'s':''} sorteada${byes>1?'s':''} ganha${byes>1?'m':''} folga na 1ª rodada.` : 'A chave fecha certinho, sem folgas.'}</p>
+    <div class="pairs" id="pairs">${has ? pairs.join('') : '<div class="empty">Clique em “Sortear confrontos”.</div>'}</div>
+  </section>
+  <div class="nav">
+    <button class="btn ghost" data-act="go" data-s="teams">← Duplas</button>
+    <div>
+      ${busy ? '<button class="btn" data-act="skip">Pular animação</button>' : `<button class="btn edit" data-act="drawSlots">${has?'Sortear de novo':'Sortear confrontos'}</button>`}
+      ${has && !busy ? '<button class="btn primary" data-act="go" data-s="bracket">Ir para a chave →</button>' : ''}
+    </div>
+  </div>`;
+}
+
+function rowHtml(x, side){
+  const id = x[side], sc = side==='a' ? x.sa : x.sb;
+  if(id==null) return `<div class="row tbd"><div class="nm">A definir</div></div>`;
+  if(id===BYE) return `<div class="row tbd"><div class="nm">folga</div></div>`;
+  const cls = x.w==null ? '' : (x.w===id ? 'win' : 'lose');
+  return `<div class="row ${cls}"><div class="nm"><b>Dupla ${id}</b><small>${esc(tPlayers(id))}</small></div><div class="sc">${sc ?? ''}</div></div>`;
+}
+function matchCard(x){
+  if(x.bye) return `<div class="match byem"><div class="mh"><span>Folga</span></div>${rowHtml(x,'a')}${rowHtml(x,'b')}</div>`;
+  const ready = x.a && x.b && x.w==null;
+  const clickable = !viewOnly && x.a && x.b;
+  const right = ready ? (x.table ? `<span class="tag">Mesa ${x.table}</span>` : 'Aguardando mesa') : (x.w!=null ? 'Encerrado' : '');
+  return `<div class="match ${ready?'ready':''} ${x.w!=null?'done edit':''}" ${clickable?`data-act="open" data-k="${x.k}" role="button" tabindex="0"`:''}>
+    <div class="mh"><span>Jogo ${x.no}</span><span>${right}</span></div>${rowHtml(x,'a')}${rowHtml(x,'b')}</div>`;
+}
+
+function viewBracket(){
+  const B = computeBracket(); save();
+  if(!B) return `<div class="panel">Ainda não há chave.</div>`;
+  let html = '';
+  if(B.champion){
+    const vice = loserOf(B.final);
+    let thirdTxt = '';
+    if(B.third && B.third.w) thirdTxt = `<span>🥉 3º lugar: <b>Dupla ${B.third.w}</b> — ${esc(tPlayers(B.third.w))}</span>`;
+    else if(!S.third && B.rounds.length>=2){ const s = B.rounds[B.rounds.length-2].map(loserOf).filter(Boolean); if(s.length) thirdTxt = `<span>🥉 Semifinalistas: ${s.map(id=>`<b>Dupla ${id}</b>`).join(' e ')}</span>`; }
+    html += `<section class="panel champ"><div class="trophy">🏆</div><h2>Campeões: Dupla ${B.champion}</h2><div class="names">${esc(tPlayers(B.champion))}</div>
+      <div class="podium"><span>🥈 Vice: <b>Dupla ${vice}</b> — ${esc(tPlayers(vice))}</span>${thirdTxt}</div></section>`;
+    if(S.celebrated !== B.champion && !viewOnly){ S.celebrated = B.champion; save(); setTimeout(confetti, 200); }
+  }
+  if(B.ready.length){
+    html += `<section class="panel"><h2>Próximos jogos <span class="badge">${B.ready.length}</span></h2><div class="queue">${B.ready.map(x=>`
+      <div class="qitem"><span class="mesa ${x.table?'':'wait'}">${x.table?`Mesa ${x.table}`:'Na fila'}</span>
+      <div><div class="round">Jogo ${x.no} · ${x.rname}</div><b>Dupla ${x.a}</b> <span class="muted">(${esc(tPlayers(x.a))})</span> × <b>Dupla ${x.b}</b> <span class="muted">(${esc(tPlayers(x.b))})</span></div>
+      <button class="btn small edit" data-act="open" data-k="${x.k}">Lançar resultado</button></div>`).join('')}</div>
+      <p class="muted" style="margin:10px 0 0;font-size:.85rem">Partidas até ${S.target} pontos. Toque num jogo da chave ou em “Lançar resultado” para registrar o placar.</p></section>`;
+  }
+  html += `<div class="bracket">${B.rounds.map((rd,i)=>`<div class="rcol"><h3>${roundName(rd.length,i)}</h3><div class="col">${rd.map(matchCard).join('')}</div></div>`).join('')}</div>`;
+  if(B.third) html += `<div class="third"><h3>Disputa de 3º lugar</h3>${matchCard(B.third)}</div>`;
+  html += `<div class="nav"><button class="btn ghost" data-act="go" data-s="draw">← Confrontos</button><span></span></div>`;
+  return html;
+}
+
+/* ---------- render ---------- */
+const STEPS = [['setup','Participantes'],['teams','Duplas'],['draw','Confrontos'],['bracket','Chave']];
+function reachable(s){
+  if(s==='setup') return true;
+  if(s==='teams') return playersStatus().ok;
+  if(s==='draw') return S.teams.length > 0;
+  if(s==='bracket') return S.slots.length > 0;
+}
+function render(){
+  $('#title').textContent = S.name || 'Torneio de Dominó';
+  document.title = S.name || 'Torneio de Dominó';
+  $('#steps').innerHTML = STEPS.map(([k,l],i)=>`${i?'<span class="sep">—</span>':''}<button class="step ${S.stage===k?'on':''} ${reachable(k)?'reach':''}" data-act="go" data-s="${k}" ${reachable(k)&&!busy?'':'disabled'}><span>${i+1}</span>${l}</button>`).join('');
+  $('#shareBtn').style.display = S.teams.length && !viewOnly ? '' : 'none';
+  const v = { setup:viewSetup, teams:viewTeams, draw:viewDraw, bracket:viewBracket }[S.stage] || viewSetup;
+  $('#app').innerHTML = v();
+}
+
+/* ---------- actions ---------- */
+function toast(msg){ const t = document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(), 2400); }
+function addPlayers(names){
+  let added = 0, dup = 0;
+  for(let n of names){
+    n = n.trim().replace(/\s+/g,' '); if(!n) continue;
+    if(S.players.some(p => p.toLowerCase() === n.toLowerCase())){ dup++; continue; }
+    S.players.push(n); added++;
+  }
+  if(dup) toast(`${dup} nome${dup>1?'s':''} repetido${dup>1?'s':''} ignorado${dup>1?'s':''}.`);
+  save(); render();
+  const i = $('#pname'); if(i) i.focus();
+  return added;
+}
+function resetDraws(){ S.teams = []; S.slots = []; S.results = {}; S.celebrated = null; }
+
+async function rollText(els, pool, finals){
+  for(let k=0; k<14 && !skip; k++){ els.forEach(e => e.textContent = pool[rnd(pool.length)]); await sleep(55); }
+  els.forEach((e,i) => e.textContent = finals[i]);
+  if(!skip) await sleep(220);
+}
+
+async function drawTeams(){
+  if(S.slots.length && !confirm('Sortear as duplas de novo apaga os confrontos e todos os resultados. Continuar?')) return;
+  const sh = shuffle(S.players), teams = [];
+  for(let i=0; i<sh.length; i+=2) teams.push({ id:i/2+1, p:[sh[i], sh[i+1]] });
+  resetDraws(); busy = true; skip = false; render();
+  $('#teams').innerHTML = teams.map(t => `<div class="team rolling" id="t${t.id}"><div class="tnum">${t.id}</div><div class="tp"><span>…</span><span>…</span></div></div>`).join('');
+  for(const t of teams){
+    const el = $('#t'+t.id); if(!el) break;
+    el.scrollIntoView({ block:'nearest', behavior: skip ? 'auto' : 'smooth' });
+    await rollText([...el.querySelectorAll('.tp span')], S.players, t.p);
+    el.classList.remove('rolling'); el.classList.add('revealed');
+  }
+  S.teams = teams; busy = false; save(); render();
+}
+
+async function drawSlots(){
+  if(Object.keys(S.results).length && !confirm('Sortear os confrontos de novo apaga todos os resultados já lançados. Continuar?')) return;
+  const ids = shuffle(S.teams.map(t => t.id)), n = ids.length;
+  let size = 2; while(size < n) size *= 2;
+  const M = size/2, B = size - n, byeIdx = new Set();
+  for(let i=0; i<B; i++) byeIdx.add(Math.floor(i*M/B));
+  const slots = []; let k = 0;
+  for(let m=0; m<M; m++){ if(byeIdx.has(m)) slots.push(ids[k++], BYE); else slots.push(ids[k++], ids[k++]); }
+  S.slots = []; S.results = {}; S.celebrated = null; busy = true; skip = false; render();
+  const labels = S.teams.map(t => `Dupla ${t.id}`);
+  $('#pairs').innerHTML = Array.from({length:M}, (_,m) => `<div class="pair" id="p${m}"><div class="ph">Chave ${m+1}</div><div class="vs"><div class="t"><b>…</b></div><em>×</em><div class="t"><b>…</b></div></div></div>`).join('');
+  for(let m=0; m<M; m++){
+    const el = $('#p'+m); if(!el) break;
+    el.scrollIntoView({ block:'nearest', behavior: skip ? 'auto' : 'smooth' });
+    const a = slots[2*m], b = slots[2*m+1];
+    await rollText([...el.querySelectorAll('.t b')], labels, [`Dupla ${a}`, b===BYE ? 'Folga' : `Dupla ${b}`]);
+    el.outerHTML = pairCard(a, b, m);
+    const nel = $('#pairs').children[m]; if(nel) nel.classList.add('revealed');
+  }
+  S.slots = slots; busy = false; save(); render();
+}
+
+function openResult(k){
+  const B = computeBracket(); const x = B.all.find(m => m.k === k);
+  if(!x || !x.a || !x.b) return;
+  let win = x.w;
+  const body = $('#dlgBody');
+  body.innerHTML = `<h3>Jogo ${x.no} · ${x.rname}</h3><p class="muted">Partida até ${S.target} pontos. Digite os pontos ou toque na dupla vencedora.</p>
+    <div class="res">
+      <button type="button" class="pick" data-side="a"><b>Dupla ${x.a}</b><small>${esc(tPlayers(x.a))}</small></button><input type="number" min="0" inputmode="numeric" id="sa" value="${x.sa ?? ''}" aria-label="Pontos da Dupla ${x.a}">
+      <button type="button" class="pick" data-side="b"><b>Dupla ${x.b}</b><small>${esc(tPlayers(x.b))}</small></button><input type="number" min="0" inputmode="numeric" id="sb" value="${x.sb ?? ''}" aria-label="Pontos da Dupla ${x.b}">
+    </div>
+    <div class="dlf"><div>${x.w!=null?'<button class="btn small ghost" id="clr" style="color:var(--red)">Apagar resultado</button>':''}</div>
+      <div><button class="btn" id="cnl">Cancelar</button><button class="btn primary" id="sv">Salvar</button></div></div>`;
+  const paint = () => body.querySelectorAll('.pick').forEach(p => p.classList.toggle('on', win!=null && x[p.dataset.side]===win));
+  const fromScore = () => { const a = $('#sa').value, b = $('#sb').value; if(a!=='' && b!=='' && +a !== +b){ win = +a > +b ? x.a : x.b; paint(); } };
+  paint();
+  body.querySelectorAll('.pick').forEach(p => p.onclick = () => { win = x[p.dataset.side]; paint(); });
+  $('#sa').oninput = fromScore; $('#sb').oninput = fromScore;
+  const dlg = $('#dlg');
+  const laterHasResults = () => Object.keys(S.results).some(key => key !== k && (key === '3rd' || (x.r !== '3' && +key.split('-')[0] > x.r)));
+  $('#cnl').onclick = () => dlg.close();
+  if($('#clr')) $('#clr').onclick = () => {
+    if(laterHasResults() && !confirm('Apagar este resultado também apaga os jogos seguintes que dependem dele. Continuar?')) return;
+    delete S.results[k]; S.celebrated = null; dlg.close(); save(); render();
+  };
+  $('#sv').onclick = () => {
+    const sa = $('#sa').value === '' ? null : +$('#sa').value, sb = $('#sb').value === '' ? null : +$('#sb').value;
+    if(win==null){ toast('Escolha a dupla vencedora.'); return; }
+    if(sa!=null && sb!=null){
+      if(sa === sb){ toast('Placar empatado — escolha quem venceu ajustando os pontos.'); return; }
+      const sw = sa > sb ? x.a : x.b;
+      if(sw !== win){ toast('O placar não bate com a dupla vencedora escolhida.'); return; }
+    }
+    if(x.w!=null && x.w!==win && laterHasResults() && !confirm('Trocar o vencedor apaga os resultados dos jogos seguintes que dependem deste. Continuar?')) return;
+    if(x.w!==win) S.celebrated = null;
+    S.results[k] = { a:x.a, b:x.b, sa, sb, w:win };
+    dlg.close(); save(); render();
+    toast(`Dupla ${win} avança!`);
+  };
+  dlg.showModal();
+  setTimeout(() => $('#sa').focus(), 50);
+}
+
+function share(){
+  const url = location.origin + location.pathname + '#v=' + b64e(JSON.stringify({ ...S, celebrated:null }));
+  $('#dlgBody').innerHTML = `<h3>Compartilhar a chave</h3>
+    <p class="muted">Envie este link no grupo. Quem abrir vê duplas, confrontos e resultados, mas não consegue editar. O link é uma foto do momento — gere um novo depois de lançar resultados.</p>
+    <div class="share"><input id="shareUrl" readonly value="${esc(url)}"></div>
+    <div class="dlf"><span></span><div><button class="btn" id="cnl">Fechar</button><button class="btn primary" id="cp">Copiar link</button></div></div>`;
+  $('#cnl').onclick = () => $('#dlg').close();
+  $('#cp').onclick = async () => {
+    try{ await navigator.clipboard.writeText(url); toast('Link copiado!'); }
+    catch(e){ $('#shareUrl').select(); document.execCommand('copy'); toast('Link copiado!'); }
+  };
+  $('#dlg').showModal(); $('#shareUrl').select();
+}
+
+function confetti(){
+  const colors = ['#e8b443','#f8f4ea','#b9472f','#2c7d52','#ffffff'];
+  for(let i=0; i<110; i++){
+    const c = document.createElement('div'); c.className = 'confetti';
+    c.style.left = Math.random()*100 + 'vw';
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (2.4 + Math.random()*2.4) + 's';
+    c.style.animationDelay = (Math.random()*0.8) + 's';
+    c.style.transform = `rotate(${Math.random()*360}deg)`;
+    document.body.appendChild(c); setTimeout(() => c.remove(), 6000);
+  }
+}
+
+function exportJson(){
+  const blob = new Blob([JSON.stringify(S, null, 2)], { type:'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = (S.name || 'torneio').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-') + '.json';
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+document.addEventListener('click', e => {
+  const menu = $('#menu');
+  if(!e.target.closest('#menu')) menu.classList.remove('open');
+  const el = e.target.closest('[data-act]'); if(!el || el.disabled) return;
+  const act = el.dataset.act;
+  const readOnlyOk = ['go','tv','skip'];
+  if(viewOnly && !readOnlyOk.includes(act)) return;
+  if(busy && !['skip','tv'].includes(act)) return;
+  switch(act){
+    case 'go': if(reachable(el.dataset.s)){ S.stage = el.dataset.s; save(); render(); window.scrollTo({top:0}); } break;
+    case 'rm': S.players.splice(+el.dataset.i, 1); save(); render(); break;
+    case 'bulk': addPlayers($('#bulk').value.split(/\r?\n|;|,/)); break;
+    case 'joker': { let n = 'Coringa', i = 2; while(S.players.includes(n)) n = 'Coringa ' + i++; addPlayers([n]); } break;
+    case 'unlock': if(confirm('Liberar a lista apaga o sorteio das duplas, dos confrontos e todos os resultados. Continuar?')){ resetDraws(); save(); render(); } break;
+    case 'drawTeams': drawTeams(); break;
+    case 'drawSlots': drawSlots(); break;
+    case 'skip': skip = true; break;
+    case 'open': openResult(el.dataset.k); break;
+    case 'share': share(); break;
+    case 'tv':
+      document.body.classList.toggle('tv');
+      if(document.body.classList.contains('tv')){ if(S.slots.length){ S.stage='bracket'; render(); } document.documentElement.requestFullscreen?.().catch(()=>{}); }
+      else if(document.fullscreenElement) document.exitFullscreen();
+      break;
+    case 'menu': menu.classList.toggle('open'); break;
+    case 'export': menu.classList.remove('open'); exportJson(); break;
+    case 'import': menu.classList.remove('open'); $('#fileIn').click(); break;
+    case 'reset': menu.classList.remove('open');
+      if(confirm('Começar um novo torneio? Tudo (participantes, duplas e resultados) será apagado. Dica: baixe um backup antes.')){ S = fresh(); save(); render(); }
+      break;
+  }
+});
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && document.body.classList.contains('tv')) document.body.classList.remove('tv');
+  if((e.key === 'Enter' || e.key === ' ') && e.target.matches('.match[data-act]')){ e.preventDefault(); openResult(e.target.dataset.k); }
+});
+document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement) document.body.classList.remove('tv'); });
+document.addEventListener('submit', e => {
+  if(e.target.id === 'addForm'){ e.preventDefault(); const i = $('#pname'); addPlayers([i.value]); }
+});
+document.addEventListener('input', e => {
+  const f = e.target.dataset.f; if(!f || viewOnly) return;
+  if(f === 'third') S.third = e.target.checked;
+  else if(f === 'target' || f === 'tables') S[f] = Math.max(1, parseInt(e.target.value) || 1);
+  else S[f] = e.target.value;
+  save();
+  if(f === 'name'){ $('#title').textContent = S.name || 'Torneio de Dominó'; document.title = S.name || 'Torneio de Dominó'; }
+});
+$('#fileIn').addEventListener('change', async e => {
+  const file = e.target.files[0]; if(!file) return;
+  try{
+    const data = JSON.parse(await file.text());
+    if(!Array.isArray(data.players)) throw new Error();
+    if(!confirm('Restaurar este backup substitui o torneio atual. Continuar?')) return;
+    S = sanitize(data); save(); render(); toast('Backup restaurado.');
+  }catch(err){ alert('Arquivo de backup inválido.'); }
+  e.target.value = '';
+});
+window.addEventListener('hashchange', () => location.reload());
+
+render();
+</script>
+</body>
+</html>
